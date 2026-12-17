@@ -1,65 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, auth } from '../firebase';
 import { ArrowLeft, X, Loader2, CheckCircle2, ShieldCheck, LogOut, Globe, Download, Trash2 } from 'lucide-react';
 import JSZip from 'jszip';
-import { getDoc, setDoc, doc, updateDoc, arrayUnion, collection, addDoc, serverTimestamp, query, where, getDocs, increment } from 'firebase/firestore';
+import { getDoc, setDoc, doc, updateDoc, arrayUnion, collection, addDoc, serverTimestamp, query, where, getDocs, increment, runTransaction } from 'firebase/firestore';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 import Footer from '../components/Footer';
 import { audioEngine } from '../AudioEngine';
 
 const PAYPAL_CLIENT_ID = 'AUpK2JoMNn5YN5Yp0T-oyI3rAW63sBXc-LZ4EaC0VeOPjfJzOQWACN6bo2DNqhtq7z2T22Ob8_c7EdkO';
 
-const PayPalCheckoutForm = ({ total, subtotal, discount, cart, onPaymentSuccess, onError }) => (
-    <div>
-        {/* Resumen de order */}
-        <div style={{ background: '#f8fafc', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', marginBottom: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem' }}>
-                <span style={{ color: '#64748b', fontWeight: '600' }}>Subtotal:</span>
-                <span style={{ fontWeight: '700', color: '#0f172a' }}>${subtotal} <span style={{ fontSize: '0.75rem', fontWeight: '600', color: '#94a3b8' }}>MXN</span></span>
-            </div>
-            {parseFloat(discount) > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: '#166534' }}>
-                    <span style={{ fontWeight: '600' }}>Descuento:</span>
-                    <span style={{ fontWeight: '700' }}>-${discount} <span style={{ fontSize: '0.75rem', fontWeight: '600' }}>MXN</span></span>
+const PayPalCheckoutForm = ({ total, subtotal, discount, cart, appliedCouponId, cartSignature, isProcessing, onPaymentSuccess, onError }) => (
+    <PayPalScriptProvider options={{ clientId: PAYPAL_CLIENT_ID, currency: 'MXN' }}>
+        <div>
+            {/* Resumen de order */}
+            <div style={{ background: '#f8fafc', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', marginBottom: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem' }}>
+                    <span style={{ color: '#64748b', fontWeight: '600' }}>Subtotal:</span>
+                    <span style={{ fontWeight: '700', color: '#0f172a' }}>${subtotal} <span style={{ fontSize: '0.75rem', fontWeight: '600', color: '#94a3b8' }}>MXN</span></span>
                 </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
-                <span style={{ fontWeight: '800', color: '#0f172a' }}>Total a pagar:</span>
-                <span style={{ fontWeight: '900', color: '#0000FF' }}>${total} <span style={{ fontSize: '0.9rem', fontWeight: '700' }}>MXN</span></span>
-            </div>
-        </div>
-
-        {/* Botones PayPal o Botón de Obtener Gratis si el descuento es del 100% */}
-        <div style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
-            {parseFloat(total) <= 0 ? (
-                <div>
-                    <h4 style={{ color: '#0f172a', marginBottom: '12px', fontWeight: '800', fontSize: '1rem' }}>
-                        ¡Tu pedido es 100% gratuito con este cupón!
-                    </h4>
-                    <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '20px' }}>
-                        No se requiere pago. Haz clic abajo para reclamar tus canciones de inmediato.
-                    </p>
-                    <button 
-                        onClick={onPaymentSuccess} 
-                        style={{ width: '100%', padding: '16px', background: '#10b981', color: 'white', border: 'none', borderRadius: '12px', fontWeight: '900', fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
-                    >
-                        <CheckCircle2 size={20} /> RECLAMAR GRATIS AHORA
-                    </button>
+                {parseFloat(discount) > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: '#166534' }}>
+                        <span style={{ fontWeight: '600' }}>Descuento:</span>
+                        <span style={{ fontWeight: '700' }}>-${discount} <span style={{ fontSize: '0.75rem', fontWeight: '600' }}>MXN</span></span>
+                    </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
+                    <span style={{ fontWeight: '800', color: '#0f172a' }}>Total a pagar:</span>
+                    <span style={{ fontWeight: '900', color: '#0000FF' }}>${total} <span style={{ fontSize: '0.9rem', fontWeight: '700' }}>MXN</span></span>
                 </div>
-            ) : (
-                <>
-                    <h4 style={{ color: '#0f172a', marginBottom: '20px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1rem' }}>
-                        {/* PayPal logo color */}
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                            <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106z" fill="#003087"/>
-                            <path d="M19.28 7.2c-.078.5-.17 1.006-.288 1.526-1.016 5.225-4.393 7.092-8.73 7.092H8.07c-.53 0-.977.386-1.06.91l-1.12 7.106-.32 2.026a.637.637 0 0 0 .629.73h4.414c.466 0 .862-.338.934-.798l.038-.198.741-4.694.047-.258c.072-.46.468-.797.934-.797h.588c3.808 0 6.79-1.548 7.66-6.02.364-1.869.176-3.43-.785-4.527a3.73 3.73 0 0 0-1.49-.9z" fill="#0070ba"/>
-                        </svg>
-                        Pagar con PayPal
-                    </h4>
+            </div>
 
-                    <PayPalScriptProvider options={{ clientId: PAYPAL_CLIENT_ID, currency: 'MXN' }}>
+            {/* Botones PayPal o Botón de Obtener Gratis si el descuento es del 100% */}
+            <div style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
+                {parseFloat(total) <= 0 ? (
+                    <div>
+                        <h4 style={{ color: '#0f172a', marginBottom: '12px', fontWeight: '800', fontSize: '1rem' }}>
+                            ¡Tu pedido es 100% gratuito con este cupón!
+                        </h4>
+                        <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '20px' }}>
+                            No se requiere pago. Haz clic abajo para reclamar tus canciones de inmediato.
+                        </p>
+                        <button
+                            onClick={onPaymentSuccess}
+                            disabled={isProcessing}
+                            style={{ width: '100%', padding: '16px', background: '#10b981', color: 'white', border: 'none', borderRadius: '12px', fontWeight: '900', fontSize: '1rem', cursor: isProcessing ? 'not-allowed' : 'pointer', opacity: isProcessing ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
+                        >
+                            {isProcessing ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={20} />}
+                            {isProcessing ? 'PROCESANDO...' : 'RECLAMAR GRATIS AHORA'}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <h4 style={{ color: '#0f172a', marginBottom: '20px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1rem' }}>
+                            {/* PayPal logo color */}
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106z" fill="#003087"/>
+                                <path d="M19.28 7.2c-.078.5-.17 1.006-.288 1.526-1.016 5.225-4.393 7.092-8.73 7.092H8.07c-.53 0-.977.386-1.06.91l-1.12 7.106-.32 2.026a.637.637 0 0 0 .629.73h4.414c.466 0 .862-.338.934-.798l.038-.198.741-4.694.047-.258c.072-.46.468-.797.934-.797h.588c3.808 0 6.79-1.548 7.66-6.02.364-1.869.176-3.43-.785-4.527a3.73 3.73 0 0 0-1.49-.9z" fill="#0070ba"/>
+                            </svg>
+                            Pagar con PayPal
+                        </h4>
+
                         <PayPalButtons
+                            forceReRender={[total, appliedCouponId, cartSignature]}
                             style={{ layout: 'vertical', color: 'gold', shape: 'rect', label: 'pay', height: 50 }}
                             createOrder={(_data, actions) =>
                                 actions.order.create({
@@ -78,15 +81,15 @@ const PayPalCheckoutForm = ({ total, subtotal, discount, cart, onPaymentSuccess,
                             onError={onError}
                             onCancel={() => console.log('PayPal: pago cancelado por usuario')}
                         />
-                    </PayPalScriptProvider>
 
-                    <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '0.75rem', marginTop: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                        <ShieldCheck size={14} /> Pago 100% seguro vía PayPal
-                    </p>
-                </>
-            )}
+                        <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '0.75rem', marginTop: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                            <ShieldCheck size={14} /> Pago 100% seguro vía PayPal
+                        </p>
+                    </>
+                )}
+            </div>
         </div>
-    </div>
+    </PayPalScriptProvider>
 );
 
 export default function Checkout() {
@@ -99,6 +102,8 @@ export default function Checkout() {
     const [couponCode, setCouponCode] = useState('');
     const [appliedCoupon, setAppliedCoupon] = useState(null);
     const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+    const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+    const isProcessingRef = useRef(false);
     const [showDropdown, setShowDropdown] = useState(false);
     const [purchasedSongs, setPurchasedSongs] = useState([]);
     const [isDownloading, setIsDownloading] = useState(false);
@@ -118,9 +123,21 @@ export default function Checkout() {
         return () => unsub();
     }, []);
 
+    useEffect(() => {
+        setAppliedCoupon(null);
+    }, [currentUser?.uid]);
+
+    const cartSignature = cart.map(i => `${i.cartId || i.id}:${i.price}`).join('|');
+
     const cartSubtotal = cart.reduce((acc, item) => acc + (parseFloat(item.price) || 580), 0);
-    const discountAmount = appliedCoupon ? (cartSubtotal * (appliedCoupon.discount / 100)) : 0;
-    const cartTotal = (cartSubtotal - discountAmount).toFixed(2);
+    const eligibleSubtotal = (() => {
+        if (!appliedCoupon) return 0;
+        if (!appliedCoupon.songId) return cartSubtotal;
+        const matchingItem = cart.find(item => item.id === appliedCoupon.songId);
+        return matchingItem ? (parseFloat(matchingItem.price) || 580) : 0;
+    })();
+    const discountAmount = appliedCoupon ? (eligibleSubtotal * (appliedCoupon.discount / 100)) : 0;
+    const cartTotal = Math.max(0, cartSubtotal - discountAmount).toFixed(2);
 
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
@@ -151,8 +168,23 @@ export default function Checkout() {
                     return;
                 }
 
+                if (couponData.onePerUser && currentUser && Array.isArray(couponData.usedBy) && couponData.usedBy.includes(currentUser.uid)) {
+                    showToast('Ya utilizaste este cupón anteriormente', 'error');
+                    return;
+                }
+
+                if (couponData.songId && !cart.some(item => item.id === couponData.songId)) {
+                    const targetName = couponData.songName ? `"${couponData.songName}"` : 'una secuencia específica';
+                    showToast(`Este cupón solo es válido para ${targetName}`, 'error');
+                    return;
+                }
+
                 setAppliedCoupon(couponData);
-                showToast(`¡Cupón aplicado! ${couponData.discount}% de descuento`);
+                showToast(
+                    couponData.songId && couponData.songName
+                        ? `¡Cupón aplicado! ${couponData.discount}% en "${couponData.songName}"`
+                        : `¡Cupón aplicado! ${couponData.discount}% de descuento`
+                );
             }
         } catch (err) {
             console.error('Coupon error:', err);
@@ -167,32 +199,93 @@ export default function Checkout() {
         setCart(newCart);
         localStorage.setItem('lugo_cart', JSON.stringify(newCart));
         window.dispatchEvent(new Event('lugo:cart-updated'));
+        if (appliedCoupon?.songId && !newCart.some(item => item.id === appliedCoupon.songId)) {
+            setAppliedCoupon(null);
+            showToast('Cupón retirado porque quitaste la secuencia elegible', 'error');
+        }
         if (newCart.length === 0) navigate('/store');
     };
 
     const handlePaymentSuccess = async () => {
+        if (isProcessingRef.current || !currentUser) return;
+        isProcessingRef.current = true;
+        setIsProcessingPayment(true);
+        const isFreeOrder = parseFloat(cartTotal) <= 0;
+
         try {
             const songIds = cart.map(i => i.id);
-            const purchasedWithMeta = [];
-            for (const item of cart) {
-                const sDoc = await getDoc(doc(db, 'songs', item.id));
-                if (sDoc.exists()) {
-                    purchasedWithMeta.push({ 
-                        ...sDoc.data(), 
+            const userRef = doc(db, 'users', currentUser.uid);
+
+            if (isFreeOrder && appliedCoupon && appliedCoupon.id) {
+                // Transacción atómica: valida cupón, consume uso y otorga secuencias juntas
+                const couponRef = doc(db, 'coupons', appliedCoupon.id);
+                await runTransaction(db, async (tx) => {
+                    const freshCouponSnap = await tx.get(couponRef);
+                    if (!freshCouponSnap.exists()) {
+                        const e = new Error('Este cupón ya no existe');
+                        e.isCouponError = true;
+                        throw e;
+                    }
+                    const freshCoupon = freshCouponSnap.data();
+                    const freshMax = freshCoupon.maxUses !== undefined && freshCoupon.maxUses !== null ? parseInt(freshCoupon.maxUses, 10) : null;
+                    const freshUses = freshCoupon.usesCount || 0;
+                    if (freshMax !== null && freshMax > 0 && freshUses >= freshMax) {
+                        const e = new Error('Este cupón acaba de alcanzar su límite de usos');
+                        e.isCouponError = true;
+                        throw e;
+                    }
+                    if (freshCoupon.onePerUser && Array.isArray(freshCoupon.usedBy) && freshCoupon.usedBy.includes(currentUser.uid)) {
+                        const e = new Error('Ya utilizaste este cupón anteriormente');
+                        e.isCouponError = true;
+                        throw e;
+                    }
+                    if (freshCoupon.songId && !cart.some(item => item.id === freshCoupon.songId)) {
+                        const e = new Error('La secuencia del cupón ya no está en tu carrito');
+                        e.isCouponError = true;
+                        throw e;
+                    }
+
+                    const couponUpdate = { usesCount: increment(1) };
+                    if (freshCoupon.onePerUser) {
+                        couponUpdate.usedBy = arrayUnion(currentUser.uid);
+                    }
+                    tx.update(couponRef, couponUpdate);
+                    tx.set(userRef, { purchasedSongs: arrayUnion(...songIds) }, { merge: true });
+                });
+            } else {
+                // Guardamos con setDoc {merge: true} para crear el doc si no existe
+                await setDoc(userRef, {
+                    purchasedSongs: arrayUnion(...songIds)
+                }, { merge: true });
+
+                if (appliedCoupon && appliedCoupon.id) {
+                    try {
+                        const couponUpdate = { usesCount: increment(1) };
+                        if (appliedCoupon.onePerUser) {
+                            couponUpdate.usedBy = arrayUnion(currentUser.uid);
+                        }
+                        await updateDoc(doc(db, 'coupons', appliedCoupon.id), couponUpdate);
+                    } catch (couponErr) {
+                        console.error('Error updating coupon usage:', couponErr);
+                    }
+                }
+            }
+
+            const songDocs = await Promise.all(
+                cart.map(async (item) => {
+                    const sDoc = await getDoc(doc(db, 'songs', item.id));
+                    if (!sDoc.exists()) return null;
+                    return {
+                        ...sDoc.data(),
                         id: sDoc.id,
                         purchaseVariant: item.variantName,
                         purchaseMeta: item.meta,
                         purchaseFormat: item.format,
-                        cartId: item.cartId // Para Key
-                    });
-                }
-            }
-            setPurchasedSongs(purchasedWithMeta);
-
-            // Guardamos con setDoc {merge: true} para crear el doc si no existe
-            await setDoc(doc(db, 'users', currentUser.uid), {
-                purchasedSongs: arrayUnion(...songIds)
-            }, { merge: true });
+                        cartId: item.cartId
+                    };
+                })
+            );
+            setPurchasedSongs(songDocs.filter(Boolean));
 
             try {
                 await addDoc(collection(db, 'sales'), {
@@ -208,18 +301,13 @@ export default function Checkout() {
                         format: item.format || 'ZIP'
                     })),
                     total: parseFloat(cartTotal),
+                    couponCode: appliedCoupon?.code || null,
                     createdAt: serverTimestamp(),
                     status: 'completed',
-                    paymentMethod: 'paypal'
+                    paymentMethod: isFreeOrder ? 'coupon' : 'paypal'
                 });
-
-                if (appliedCoupon && appliedCoupon.id) {
-                    await updateDoc(doc(db, 'coupons', appliedCoupon.id), {
-                        usesCount: increment(1)
-                    });
-                }
             } catch (salesErr) {
-                console.error('Error recording sale or coupon usage:', salesErr);
+                console.error('Error recording sale:', salesErr);
             }
 
             setCart([]);
@@ -228,7 +316,17 @@ export default function Checkout() {
             setIsSuccess(true);
         } catch (err) {
             console.error('Error updating purchase:', err);
-            setIsSuccess(true);
+            if (err?.isCouponError) {
+                setAppliedCoupon(null);
+                showToast(err.message, 'error');
+            } else if (isFreeOrder) {
+                showToast('Error al procesar tu canje gratuito. Intenta de nuevo.', 'error');
+            } else {
+                showToast('Tu pago fue procesado, pero hubo un error al guardar tus canciones. Contacta a soporte.', 'error');
+            }
+        } finally {
+            isProcessingRef.current = false;
+            setIsProcessingPayment(false);
         }
     };
 
@@ -502,7 +600,7 @@ export default function Checkout() {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         {cart.map(item => (
-                            <div key={item.id} style={{ background: 'white', padding: '20px', borderRadius: '20px', display: 'flex', gap: '20px', alignItems: 'center', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                            <div key={item.cartId || item.id} style={{ background: 'white', padding: '20px', borderRadius: '20px', display: 'flex', gap: '20px', alignItems: 'center', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
                                 <div style={{ width: '70px', height: '70px', borderRadius: '12px', overflow: 'hidden', background: '#f1f5f9', flexShrink: 0 }}>
                                     <img src={item.coverUrl} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 </div>
@@ -564,9 +662,22 @@ export default function Checkout() {
                             </button>
                         </div>
                         {appliedCoupon && (
-                            <div style={{ marginTop: '15px', padding: '10px 15px', background: '#f0fdf4', borderRadius: '10px', color: '#166534', fontSize: '0.85rem', fontWeight: '700', display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Cupón {appliedCoupon.code} aplicado</span>
-                                <span>-{appliedCoupon.discount}%</span>
+                            <div style={{ marginTop: '15px', padding: '10px 15px', background: '#f0fdf4', borderRadius: '10px', color: '#166534', fontSize: '0.85rem', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                                <span>
+                                    Cupón {appliedCoupon.code} aplicado
+                                    {appliedCoupon.songId && appliedCoupon.songName ? ` (Solo en: ${appliedCoupon.songName})` : ''}
+                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                    <span>-{appliedCoupon.discount}%</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setAppliedCoupon(null); setCouponCode(''); }}
+                                        title="Quitar cupón"
+                                        style={{ background: 'transparent', border: 'none', color: '#166534', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px' }}
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -582,6 +693,9 @@ export default function Checkout() {
                             subtotal={cartSubtotal.toFixed(2)}
                             discount={discountAmount.toFixed(2)}
                             cart={cart}
+                            appliedCouponId={appliedCoupon?.id || ''}
+                            cartSignature={cartSignature}
+                            isProcessing={isProcessingPayment}
                             onPaymentSuccess={handlePaymentSuccess}
                             onError={handlePayPalError}
                         />

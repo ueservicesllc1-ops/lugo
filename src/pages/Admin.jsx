@@ -121,6 +121,8 @@ export default function Admin() {
     const [newCouponCode, setNewCouponCode] = useState('');
     const [newCouponDiscount, setNewCouponDiscount] = useState('');
     const [newCouponMaxUses, setNewCouponMaxUses] = useState('');
+    const [newCouponSongId, setNewCouponSongId] = useState('');
+    const [newCouponOnePerUser, setNewCouponOnePerUser] = useState(true);
     const [isCreatingCoupon, setIsCreatingCoupon] = useState(false);
     const [salesSearch, setSalesSearch] = useState('');
 
@@ -249,9 +251,17 @@ export default function Admin() {
         e.preventDefault();
         if (!newCouponCode.trim() || !newCouponDiscount) return alert('Por favor completa el código y el porcentaje.');
         const cleanCode = newCouponCode.trim().toUpperCase();
+        if (coupons.some(c => String(c.code || '').trim().toUpperCase() === cleanCode)) {
+            return alert(`Ya existe un cupón con el código "${cleanCode}". Bórralo primero o usa otro código.`);
+        }
         const discountNum = parseFloat(newCouponDiscount);
         if (isNaN(discountNum) || discountNum <= 0 || discountNum > 100) return alert('El porcentaje debe ser un número entre 1 y 100.');
-        const maxUsesNum = newCouponMaxUses ? parseInt(newCouponMaxUses) : null;
+        const trimmedMaxUses = String(newCouponMaxUses || '').trim();
+        const maxUsesNum = trimmedMaxUses ? parseInt(trimmedMaxUses, 10) : null;
+        if (maxUsesNum !== null && (isNaN(maxUsesNum) || maxUsesNum < 1)) {
+            return alert('El límite de usos debe ser un número entero mayor o igual a 1.');
+        }
+        const selectedSong = newCouponSongId ? products.find(p => p.id === newCouponSongId) : null;
         setIsCreatingCoupon(true);
         try {
             await addDoc(collection(db, 'coupons'), {
@@ -259,11 +269,17 @@ export default function Admin() {
                 discount: discountNum,
                 maxUses: maxUsesNum,
                 usesCount: 0,
+                songId: selectedSong ? selectedSong.id : null,
+                songName: selectedSong ? (selectedSong.name || selectedSong.title || 'Secuencia') : null,
+                onePerUser: newCouponOnePerUser,
+                usedBy: [],
                 createdAt: serverTimestamp()
             });
             setNewCouponCode('');
             setNewCouponDiscount('');
             setNewCouponMaxUses('');
+            setNewCouponSongId('');
+            setNewCouponOnePerUser(true);
         } catch (err) {
             alert('Error al crear cupón: ' + err.message);
         } finally {
@@ -1754,50 +1770,80 @@ export default function Admin() {
                         {/* Formulario de creación de cupón */}
                         <div style={{ background: '#080d1a', padding: '30px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '40px' }}>
                             <h3 style={{ margin: '0 0 20px', textTransform: 'uppercase', fontSize: '1.1rem', fontWeight: '900' }}>Crear Nuevo Cupón</h3>
-                            <form onSubmit={handleCreateCoupon} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '20px', alignItems: 'end' }}>
-                                <div>
-                                    <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Código de Descuento</label>
-                                    <input 
-                                        style={{ ...S.input, margin: 0, textTransform: 'uppercase', fontWeight: '900', letterSpacing: '1px' }} 
-                                        placeholder="EJ: PROMO20" 
-                                        value={newCouponCode}
-                                        onChange={e => setNewCouponCode(e.target.value)}
-                                        required
-                                    />
+                            <form onSubmit={handleCreateCoupon} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', alignItems: 'end' }}>
+                                    <div>
+                                        <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Código de Descuento</label>
+                                        <input 
+                                            style={{ ...S.input, margin: 0, textTransform: 'uppercase', fontWeight: '900', letterSpacing: '1px' }} 
+                                            placeholder="EJ: PROMO20" 
+                                            value={newCouponCode}
+                                            onChange={e => setNewCouponCode(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Descuento (%)</label>
+                                        <input 
+                                            type="number"
+                                            min="1"
+                                            max="100"
+                                            step="1"
+                                            style={{ ...S.input, margin: 0, fontWeight: '900' }} 
+                                            placeholder="EJ: 100" 
+                                            value={newCouponDiscount}
+                                            onChange={e => setNewCouponDiscount(e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Límite de Usos (Opcional)</label>
+                                        <input 
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            style={{ ...S.input, margin: 0, fontWeight: '900' }} 
+                                            placeholder="Ilimitado si se deja vacío" 
+                                            value={newCouponMaxUses}
+                                            onChange={e => setNewCouponMaxUses(e.target.value)}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Válido Para (Secuencia)</label>
+                                        <select
+                                            style={{ ...S.input, margin: 0, fontWeight: '700', cursor: 'pointer' }}
+                                            value={newCouponSongId}
+                                            onChange={e => setNewCouponSongId(e.target.value)}
+                                        >
+                                            <option value="" style={{ background: '#0f172a', color: 'white' }}>Todas las secuencias (Global)</option>
+                                            {[...products]
+                                                .sort((a, b) => (a.name || a.title || '').localeCompare(b.name || b.title || ''))
+                                                .map(p => (
+                                                    <option key={p.id} value={p.id} style={{ background: '#0f172a', color: 'white' }}>
+                                                        {p.name || p.title}{p.artist ? ` — ${p.artist}` : ''}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Descuento (%)</label>
-                                    <input 
-                                        type="number"
-                                        min="1"
-                                        max="100"
-                                        step="1"
-                                        style={{ ...S.input, margin: 0, fontWeight: '900' }} 
-                                        placeholder="EJ: 20" 
-                                        value={newCouponDiscount}
-                                        onChange={e => setNewCouponDiscount(e.target.value)}
-                                        required
-                                    />
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '700', color: '#cbd5e1', userSelect: 'none' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={newCouponOnePerUser}
+                                            onChange={e => setNewCouponOnePerUser(e.target.checked)}
+                                            style={{ width: '18px', height: '18px', accentColor: '#00bcd4', cursor: 'pointer' }}
+                                        />
+                                        Limitar a 1 uso por usuario
+                                    </label>
+                                    <button 
+                                        type="submit" 
+                                        disabled={isCreatingCoupon}
+                                        style={{ ...S.btnTeal, height: '48px', padding: '0 30px', display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}
+                                    >
+                                        <Plus size={18} /> {isCreatingCoupon ? 'Guardando...' : 'CREAR CUPÓN'}
+                                    </button>
                                 </div>
-                                <div>
-                                    <label style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Límite de Usos (Opcional)</label>
-                                    <input 
-                                        type="number"
-                                        min="1"
-                                        step="1"
-                                        style={{ ...S.input, margin: 0, fontWeight: '900' }} 
-                                        placeholder="Ilimitado si se deja vacío" 
-                                        value={newCouponMaxUses}
-                                        onChange={e => setNewCouponMaxUses(e.target.value)}
-                                    />
-                                </div>
-                                <button 
-                                    type="submit" 
-                                    disabled={isCreatingCoupon}
-                                    style={{ ...S.btnTeal, height: '48px', padding: '0 30px', display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap' }}
-                                >
-                                    <Plus size={18} /> {isCreatingCoupon ? 'Guardando...' : 'CREAR CUPÓN'}
-                                </button>
                             </form>
                         </div>
 
@@ -1812,6 +1858,7 @@ export default function Admin() {
                                         <tr style={{ background: 'rgba(255,255,255,0.02)' }}>
                                             <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>Código</th>
                                             <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>Descuento</th>
+                                            <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>Aplica a</th>
                                             <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>Usos Realizados / Límite</th>
                                             <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>Fecha de Creación</th>
                                             <th style={{ padding: '16px 24px', fontSize: '0.75rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', textAlign: 'right' }}>Acciones</th>
@@ -1832,8 +1879,22 @@ export default function Admin() {
                                                     <td style={{ padding: '20px 24px', fontWeight: '900', color: '#10b981', fontSize: '1rem' }}>
                                                         -{coupon.discount}%
                                                     </td>
+                                                    <td style={{ padding: '20px 24px', fontSize: '0.82rem', fontWeight: '700' }}>
+                                                        {coupon.songId ? (
+                                                            <span style={{ background: 'rgba(139,92,246,0.15)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)', padding: '5px 12px', borderRadius: '8px', display: 'inline-block' }}>
+                                                                {coupon.songName || coupon.songId}
+                                                            </span>
+                                                        ) : (
+                                                            <span style={{ color: '#94a3b8' }}>Todas (Global)</span>
+                                                        )}
+                                                    </td>
                                                     <td style={{ padding: '20px 24px', fontSize: '0.85rem', fontWeight: '800', color: isExpired ? '#ef4444' : '#e2e8f0' }}>
-                                                        {uses} / {max ? max : '∞ (Ilimitado)'}
+                                                        <div>{uses} / {max ? max : '∞ (Ilimitado)'}</div>
+                                                        {coupon.onePerUser && (
+                                                            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: '600', marginTop: '3px' }}>
+                                                                1 uso por usuario
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td style={{ padding: '20px 24px', fontSize: '0.85rem', color: '#94a3b8' }}>
                                                         {coupon.createdAt?.toDate().toLocaleDateString() || 'Reciente'}
@@ -1852,7 +1913,7 @@ export default function Admin() {
                                         })}
                                         {coupons.length === 0 && (
                                             <tr>
-                                                <td colSpan="4" style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
+                                                <td colSpan="6" style={{ padding: '60px', textAlign: 'center', color: '#475569' }}>
                                                     No hay cupones creados aún. ¡Crea el primero arriba!
                                                 </td>
                                             </tr>
