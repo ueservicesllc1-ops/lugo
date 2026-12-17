@@ -1,69 +1,158 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, Music2, Sliders, Instagram, Music } from 'lucide-react';
+import PublicLayout from '../components/marketing/PublicLayout';
+import WhatsAppIcon from '../components/marketing/WhatsAppIcon';
+import { BRAND, ROUTES, buildWhatsAppUrl } from '../config/brand';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
 export default function Contact() {
-    return (
-        <div style={{ backgroundColor: '#020617', minHeight: '100vh', color: 'white', fontFamily: '"Outfit", sans-serif', display: 'flex', flexDirection: 'column' }}>
-            <Navbar />
+  const { search } = useLocation();
+  const withSearch = (pathname) => (search ? `${pathname}${search}` : pathname);
 
-            {/* Main Content Area */}
-            <div style={{ 
-                flex: 1, 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                padding: '160px 20px 100px',
-                background: 'radial-gradient(circle at 50% 30%, rgba(0, 163, 255, 0.1), transparent 60%), radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.05), transparent)'
-            }}>
-                <div style={{ 
-                    maxWidth: '800px', 
-                    width: '100%', 
-                    textAlign: 'center', 
-                    background: 'rgba(255,255,255,0.03)', 
-                    padding: '80px 40px', 
-                    borderRadius: '40px', 
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-                    backdropFilter: 'blur(10px)'
-                }}>
-                    <h2 style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', fontWeight: '900', marginBottom: '20px', letterSpacing: '-1.5px', textTransform: 'uppercase' }}>
-                        ¿LISTO PARA EMPEZAR?
-                    </h2>
-                    <p style={{ fontSize: 'clamp(1.1rem, 2.5vw, 1.25rem)', color: '#94a3b8', marginBottom: '40px', lineHeight: '1.6', fontWeight: '300' }}>
-                        Transformemos tu idea en un sonido profesional. Contáctame directamente para hablar de tu proyecto.
-                    </p>
-                    <button 
-                        onClick={() => window.open('https://wa.me/5215519805954', '_blank')} 
-                        style={{ 
-                            padding: '20px 50px', 
-                            fontSize: '1.15rem', 
-                            background: '#25D366', 
-                            border: 'none', 
-                            display: 'inline-flex', 
-                            alignItems: 'center', 
-                            gap: '15px', 
-                            cursor: 'pointer', 
-                            borderRadius: '50px', 
-                            fontWeight: '900', 
-                            color: 'white',
-                            boxShadow: '0 10px 30px rgba(37,211,102,0.3)',
-                            transition: 'all 0.3s ease',
-                            fontFamily: '"Outfit", sans-serif',
-                            letterSpacing: '0.5px'
-                        }}
-                        onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.boxShadow = '0 15px 35px rgba(37,211,102,0.5)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(37,211,102,0.3)'; }}
-                    >
-                        <span style={{ fontSize: '1.4rem' }}>💬</span> Hablar por WhatsApp
-                    </button>
-                    <div style={{ marginTop: '35px', color: '#64748b', fontSize: '0.9rem', fontWeight: '500' }}>
-                        Servicios personalizados para artistas y bandas.
-                    </div>
-                </div>
+  useDocumentMeta({
+    title: 'Contacto — Junior Lugo Producciones',
+    description:
+      'Escríbele directo a Junior Lugo por WhatsApp para cotizar producción musical o multitracks a medida.',
+    canonicalPath: '/contact',
+  });
+
+  return (
+    <PublicLayout>
+      <section
+        className="jl-hero"
+        style={{
+          paddingBottom: 'clamp(56px, 8vw, 100px)',
+        }}
+      >
+        <div className="jl-container jl-container--narrow">
+          <div
+            className="jl-section-header jl-section-header--center"
+            style={{ marginBottom: 'clamp(32px, 5vw, 48px)' }}
+          >
+            <p className="jl-eyebrow jl-enter jl-enter--1">
+              <span className="jl-eyebrow__dot" aria-hidden="true" />
+              Contacto directo
+            </p>
+            <h1 className="jl-h1 jl-h1--service jl-enter jl-enter--2">
+              ¿Qué proyecto quieres{' '}
+              <span className="jl-accent-text">empezar hoy?</span>
+            </h1>
+            <p className="jl-lead jl-enter jl-enter--3">
+              Elige la opción que mejor describe lo que necesitas. Se abrirá
+              WhatsApp con un mensaje listo para atenderte más rápido.
+            </p>
+          </div>
+
+          <div className="jl-contact-grid jl-enter jl-enter--4">
+            <article className="jl-card jl-card--highlight">
+              <div className="jl-card__icon" aria-hidden="true">
+                <Music2 size={21} />
+              </div>
+              <h2 className="jl-h3">Producción Musical</h2>
+              <p className="jl-card__text">
+                Producción integral, arreglos musicales, mezcla y masterización
+                para tu sencillo, álbum o proyecto.
+              </p>
+              <div className="jl-card__foot" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <a
+                  href={buildWhatsAppUrl('produccion', search)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="jl-btn jl-btn--whatsapp jl-btn--full"
+                >
+                  <WhatsAppIcon size={18} />
+                  Cotizar producción
+                </a>
+                <Link
+                  to={withSearch(ROUTES.productionService)}
+                  className="jl-btn jl-btn--ghost jl-btn--sm jl-btn--full"
+                >
+                  Ver detalles del servicio
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+
+            <article className="jl-card">
+              <div className="jl-card__icon" aria-hidden="true">
+                <Sliders size={21} />
+              </div>
+              <h2 className="jl-h3">Multitracks a Medida</h2>
+              <p className="jl-card__text">
+                Secuencias personalizadas en tu tono, BPM y estructura con stems
+                WAV, click y guía listos para tocar en vivo.
+              </p>
+              <div className="jl-card__foot" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <a
+                  href={buildWhatsAppUrl('multitracks', search)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="jl-btn jl-btn--whatsapp jl-btn--full"
+                >
+                  <WhatsAppIcon size={18} />
+                  Cotizar multitrack
+                </a>
+                <Link
+                  to={withSearch(ROUTES.multitracksService)}
+                  className="jl-btn jl-btn--ghost jl-btn--sm jl-btn--full"
+                >
+                  Ver detalles del servicio
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          </div>
+
+          <div
+            style={{
+              marginTop: 36,
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 14,
+            }}
+          >
+            <div className="jl-btn-group" style={{ justifyContent: 'center' }}>
+              <a
+                href={BRAND.socials.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jl-btn jl-btn--secondary jl-btn--sm"
+              >
+                <Instagram size={16} aria-hidden="true" />
+                @juniorlug
+              </a>
+              <a
+                href={BRAND.socials.tiktok}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jl-btn jl-btn--secondary jl-btn--sm"
+              >
+                <Music size={15} aria-hidden="true" />
+                @juniorlugoproducciones
+              </a>
             </div>
-
-            <Footer />
+            <p
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--jl-text-muted)',
+                margin: 0,
+              }}
+            >
+              {BRAND.location} · Consulta nuestro{' '}
+              <Link
+                to={ROUTES.privacy}
+                style={{ color: 'var(--jl-text-secondary)', textDecoration: 'underline' }}
+              >
+                aviso de privacidad
+              </Link>
+              .
+            </p>
+          </div>
         </div>
-    );
+      </section>
+    </PublicLayout>
+  );
 }

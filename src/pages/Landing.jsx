@@ -1,790 +1,404 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { auth, db, storage } from '../firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp, collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { Search, ShoppingCart, Play, CheckCircle2, Menu, X, ArrowRight, User, KeyRound, Timer, Layers, Music, Music2, Disc, Globe, Camera, ChevronLeft, ChevronRight, Instagram, Youtube, ExternalLink } from 'lucide-react';
-import Footer from '../components/Footer';
-import { HorizontalMixer } from '../components/HorizontalMixer';
-import Navbar from '../components/Navbar';
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ShoppingBag,
+  Sliders,
+  Music2,
+} from 'lucide-react';
+import PublicLayout from '../components/marketing/PublicLayout';
+import SectionHeader from '../components/marketing/SectionHeader';
+import ProcessSteps from '../components/marketing/ProcessSteps';
+import WhatsAppIcon from '../components/marketing/WhatsAppIcon';
+import { BRAND, ROUTES, buildWhatsAppUrl } from '../config/brand';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
+
+const PROCESS_STEPS = [
+  {
+    title: 'Cuéntame qué necesitas',
+    description:
+      'Escríbeme por WhatsApp con tu idea, canción de referencia o maqueta. Sin formularios largos ni crear cuenta.',
+  },
+  {
+    title: 'Propuesta clara y tiempos',
+    description:
+      'Defino contigo el alcance exacto, la cotización y la fecha de entrega antes de comenzar a producir.',
+  },
+  {
+    title: 'Entrega lista para sonar',
+    description:
+      'Recibes tus archivos organizados y revisados, listos para publicar en plataformas o disparar en tu show en vivo.',
+  },
+];
 
 export default function Landing() {
-    const navigate = useNavigate();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [firstName, setFirstName] = useState('');
-    const [lastName, setLastName] = useState('');
-    const [avatarFile, setAvatarFile] = useState(null);
-    const [avatarPreview, setAvatarPreview] = useState(null);
-    const avatarInputRef = React.useRef();
-    const [isLogin, setIsLogin] = useState(true);
-    const [errorMsg, setErrorMsg] = useState('');
-    const [showLoginPanel, setShowLoginPanel] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
-    const [isAnnual, setIsAnnual] = useState(false);
-    const [currentUser, setCurrentUser] = useState(null);
-    const [showDropdown, setShowDropdown] = useState(false);
-    const [songsForSale, setSongsForSale] = useState([]);
-    const [previewSong, setPreviewSong] = useState(null);
-    const [previewTracks, setPreviewTracks] = useState([]);
-    const [previewLoading, setPreviewLoading] = useState(false);
-    const [previewProgress, setPreviewProgress] = useState(0);
-    const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
-    const carouselRef = React.useRef(null);
-    const previewEngineRef = React.useRef(null);
-    const [cart, setCart] = useState([]);
-    const [toast, setToast] = useState(null);
-    const [hoveredNav, setHoveredNav] = useState(null);
-    const [currentHeroSlide, setCurrentHeroSlide] = useState(0);
-    const [latestApp, setLatestApp] = useState(null);
-    const [selectedGalleryPhoto, setSelectedGalleryPhoto] = useState(null);
-    const [galleryPhotos, setGalleryPhotos] = useState([]);
-    const [portfolioVideos, setPortfolioVideos] = useState([]);
-    const [socials, setSocials] = useState({ instagram: '', youtube: '', tiktok: '', spotify: '' });
-    const [multitracksForSale, setMultitracksForSale] = useState([]);
-    const [showOptionsModal, setShowOptionsModal] = useState(false);
-    const [selectedSongForOptions, setSelectedSongForOptions] = useState(null);
-    const [pricing, setPricing] = useState({ wavPrice: 580.00, stemsPrice: 300.00, mp3Price: 180.00, wavTrackPrice: 180.00 });
-    const [selectedMixOption, setSelectedMixOption] = useState('wav'); // wav | stems | custom | wav_track | mp3 | single_wav | single_mp3
-    const [playingSimpleTrack, setPlayingSimpleTrack] = useState(null);
-    const simpleAudioRef = React.useRef(null);
+  const { search } = useLocation();
 
-    const scrollGallery = (direction) => {
-        if (carouselRef.current) {
-            const { scrollLeft, clientWidth } = carouselRef.current;
-            const scrollTo = direction === 'left' ? scrollLeft - (clientWidth * 0.8) : scrollLeft + (clientWidth * 0.8);
-            carouselRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
-        }
-    };
+  useDocumentMeta({
+    title: 'Junior Lugo — Producción Musical y Multitracks a Medida',
+    description:
+      'Productor musical y arreglista con más de 20 años de trayectoria. Servicios de producción integral, mezcla, mastering y multitracks a medida para artistas, bandas e iglesias.',
+    canonicalPath: '/',
+  });
 
-    const [heroSlides, setHeroSlides] = useState([
-        {
-            image: '/hero_banner_studio.png',
-            title: 'Multitracks con Excelencia',
-            subtitle: 'La herramienta definitiva para el músico de hoy.'
-        },
-        {
-            image: '/hero_mockup_mixer_1772898901088.png',
-            title: 'Mezclador Pro Integrado',
-            subtitle: 'Control total de tu sonido desde cualquier dispositivo.'
-        }
-    ]);
+  const withSearch = (pathname) => (search ? `${pathname}${search}` : pathname);
 
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentHeroSlide(prev => (prev + 1) % heroSlides.length);
-        }, 6000);
-        return () => clearInterval(timer);
-    }, [heroSlides.length]);
+  return (
+    <PublicLayout>
+      {/* HERO */}
+      <section className="jl-hero">
+        <div className="jl-container">
+          <div className="jl-hero__grid">
+            <div className="jl-hero__content">
+              <p className="jl-eyebrow jl-enter jl-enter--1">
+                <span className="jl-eyebrow__dot" aria-hidden="true" />
+                Productor Musical &amp; Arreglista · CDMX
+              </p>
 
-    useEffect(() => {
-        const savedCart = localStorage.getItem('lugo_cart');
-        if (savedCart) {
-            try {
-                setCart(JSON.parse(savedCart));
-            } catch { /* ignore */
-                setCart([]);
-            }
-        }
-    }, []);
+              <h1 className="jl-h1 jl-enter jl-enter--2">
+                Producción musical y{' '}
+                <span className="jl-accent-text">multitracks a medida</span>{' '}
+                para tu proyecto.
+              </h1>
 
-    const addToCart = (song, variant = null) => {
-        setCart(prev => {
-            const variantId = variant?.id 
-                ? `${song.id}_${variant.id}` 
-                : `${song.id}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+              <p className="jl-lead jl-enter jl-enter--3">
+                Más de 20 años ayudando a artistas, bandas e iglesias a sonar
+                con nivel profesional, tanto en estudio como en el escenario.
+              </p>
 
-            const itemToAdd = {
-                cartId: variantId,
-                id: song.id,
-                name: song.name,
-                artist: song.artist,
-                coverUrl: song.coverUrl,
-                price: variant ? variant.price : (song.price || 49.00),
-                variantName: variant ? variant.name : (song.isMultitrack ? 'Multitrack (Secuencia)' : 'Pista Instrumental'),
-                format: variant ? variant.format : (song.isMultitrack ? 'WAV/ZIP' : 'MP3'),
-                meta: variant?.meta || null
-            };
+              <div className="jl-btn-group jl-enter jl-enter--4">
+                <Link
+                  to={withSearch(ROUTES.productionService)}
+                  className="jl-btn jl-btn--primary jl-btn--lg"
+                >
+                  Servicios de producción
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                <Link
+                  to={withSearch(ROUTES.multitracksService)}
+                  className="jl-btn jl-btn--secondary jl-btn--lg"
+                >
+                  Multitracks a medida
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </div>
 
-            const newCart = [...prev, itemToAdd];
-            localStorage.setItem('lugo_cart', JSON.stringify(newCart));
-            return newCart;
-        });
-
-        const msg = variant 
-            ? `¡${song.name} (${variant.name}) añadida!` 
-            : `¡${song.name} añadida al carrito!`;
-
-        setToast(msg);
-        setTimeout(() => setToast(null), 3000);
-        setShowOptionsModal(false);
-    };
-
-    const handleBuyClick = (song) => {
-        setSelectedSongForOptions(song);
-        setShowOptionsModal(true);
-    };
-
-    const toggleSimplePlay = (song) => {
-        if (playingSimpleTrack?.id === song.id) {
-            simpleAudioRef.current.pause();
-            setPlayingSimpleTrack(null);
-        } else {
-            setPlayingSimpleTrack(song);
-            setTimeout(() => {
-                if (simpleAudioRef.current) {
-                    simpleAudioRef.current.play().catch(e => console.error("Playback error", e));
-                }
-            }, 50);
-        }
-    };
-
-    useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 50);
-        };
-        window.addEventListener('scroll', handleScroll);
-
-        const unsubscribe = onAuthStateChanged(auth, user => {
-            setCurrentUser(user);
-        });
-
-        getDoc(doc(db, 'settings', 'multitrack_pricing')).then(snap => {
-            if (snap.exists()) setPricing(snap.data());
-        });
-
-        const fetchSongs = async () => {
-            try {
-                const q = query(collection(db, 'songs'), where('forSale', '==', true), limit(20));
-                const snap = await getDocs(q);
-                if (!snap.empty) {
-                    const fetched = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                    // Ordenar por fecha: nuevos arriba para que el Top 10 sea "lo más reciente"
-                    const sorted = fetched.sort((a, b) => {
-                        const timeA = a.createdAt?.toMillis() || 0;
-                        const timeB = b.createdAt?.toMillis() || 0;
-                        return timeB - timeA;
-                    });
-                    
-                    // Separar instrumentales de multitracks
-                    const beats = sorted.filter(s => s.isSingle);
-                    const multis = sorted.filter(s => s.isMultitrack);
-                    
-                    setSongsForSale(beats);
-                    setMultitracksForSale(multis);
-                } else {
-                    setSongsForSale([]);
-                    setMultitracksForSale([]);
-                }
-            } catch {
-                // Maintain placeholders if there's an error
-            }
-        };
-        fetchSongs();
-
-        const fetchBanners = async () => {
-            try {
-                const snap = await getDocs(query(collection(db, 'banners'), orderBy('createdAt', 'desc')));
-                if (!snap.empty) {
-                    const fetched = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                    setHeroSlides(fetched);
-                }
-            } catch (e) {
-                console.error("Error fetching banners:", e);
-            }
-        };
-
-        const fetchLatestApp = async () => {
-            try {
-                const q = query(collection(db, 'app_versions'), orderBy('createdAt', 'desc'), limit(1));
-                const snap = await getDocs(q);
-                if (!snap.empty) {
-                    setLatestApp(snap.docs[0].data());
-                }
-            } catch (err) {
-                console.error("Error fetching latest app:", err);
-            }
-        };
-
-        const fetchGallery = async () => {
-            try {
-                const snap = await getDocs(query(collection(db, 'gallery'), orderBy('createdAt', 'desc')));
-                if (!snap.empty) {
-                    setGalleryPhotos(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-                }
-            } catch (err) {
-                console.error("Error fetching gallery:", err);
-            }
-        };
-
-        const fetchPortfolio = async () => {
-            try {
-                const snap = await getDocs(query(collection(db, 'portfolio'), orderBy('createdAt', 'desc')));
-                if (!snap.empty) {
-                    setPortfolioVideos(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-                }
-            } catch (err) {
-                console.error("Error fetching portfolio:", err);
-            }
-        };
-
-        const fetchSocials = async () => {
-            try {
-                const { getDoc, doc } = await import('firebase/firestore');
-                const snap = await getDoc(doc(db, 'settings', 'socials'));
-                if (snap.exists()) setSocials(snap.data());
-            } catch (err) { console.error("Error fetching socials:", err); }
-        };
-
-        fetchLatestApp();
-        fetchBanners();
-        fetchGallery();
-        fetchPortfolio();
-        fetchSocials();
-
-        return () => {
-            window.removeEventListener('scroll', handleScroll);
-            unsubscribe();
-            // Clear engines callback when unmounting
-            import('../AudioEngine').then(({ audioEngine }) => {
-                if (audioEngine.onProgress) audioEngine.onProgress = null;
-            }).catch(() => {});
-        };
-    }, []);
-
-    const scrollCarousel = (dir) => {
-        if (!carouselRef.current) return;
-        const { scrollLeft, clientWidth } = carouselRef.current;
-        const scrollAmount = clientWidth * 0.8;
-        carouselRef.current.scrollTo({
-            left: dir === 'left' ? scrollLeft - scrollAmount : scrollLeft + scrollAmount,
-            behavior: 'smooth'
-        });
-    };
-
-    const getProxyUrl = (url) => {
-        if (!url) return '';
-        const cleanUrl = String(url).split(',')[0].trim();
-        if (cleanUrl.startsWith('/') || cleanUrl.includes('localhost') || cleanUrl.startsWith('blob:')) return cleanUrl;
-        
-        // Forzamos el uso del proxy de producción (Railway) incluso en local,
-        // ya que el internet local del usuario bloquea Backblaze B2.
-        const baseProxy = 'https://mixernew-production.up.railway.app';
-        return `${baseProxy}/api/download?url=${encodeURIComponent(cleanUrl)}`;
-    };
-
-    const openPreview = async (song) => {
-        setPreviewSong(song);
-        setPreviewLoading(true);
-        setPreviewProgress(20);
-
-        try {
-            const { audioEngine } = await import('../AudioEngine');
-            await audioEngine.init();
-            await audioEngine.stop();
-            await audioEngine.clear();
-            previewEngineRef.current = audioEngine;
-
-            // Logic similar to Store.jsx for consistent behavior
-            const validTracks = song.tracks?.filter(t => t.name !== '__PreviewMix') || [];
-            const isUsingPreviewMixOnly = validTracks.length === 0;
-            const useClips = isUsingPreviewMixOnly || validTracks.some(t => t.previewUrl && t.previewUrl !== t.url);
-            
-            console.log(useClips ? "🚀 Usando clips recortados (Carga rápida)" : "🐌 Usando tracks completos (Carga lenta)");
-
-            const rawTracks = (!isUsingPreviewMixOnly)
-                ? validTracks.map(t => ({ id: t.id || Math.random().toString(), name: t.name || 'UNNAMED', url: (useClips ? t.previewUrl : t.url) || t.url }))
-                : song.tracks?.filter(t => t.name === '__PreviewMix').map(t => ({ id: 'preview', name: 'DEMO CLIP', url: t.url || t.previewUrl })) || [
-                    { id: 'full_demo', name: 'FULL MIX DEMO', url: song.audioUrl || song.demoUrl || '/pads/E.mp3' }
-                ];
-
-
-
-            const tracksToLoad = rawTracks.map(t => ({ ...t, proxyUrl: getProxyUrl(t.url) }));
-            setPreviewTracks(tracksToLoad.map(t => ({ id: t.id, name: t.name, muted: false, solo: false, volume: 0.8, pan: 0, selected: true })));
-
-            const batch = [];
-            for (const t of tracksToLoad) {
-                try {
-                    const res = await fetch(t.proxyUrl);
-                    if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
-                    const blob = await res.blob();
-                    batch.push({ id: t.id, name: t.name, sourceData: blob });
-                } catch (e) {
-                    console.warn(`Failed track ${t.name}`, e);
-                }
-            }
-
-            if (batch.length === 0) throw new Error("No tracks loaded");
-
-            await audioEngine.addTracksBatch(batch);
-
-            if (useClips) {
-                await audioEngine.seek(0); // El clip ya empieza en el segundo 20 real
-            } else {
-                await audioEngine.seek(20); // Track completo, hay que saltar
-            }
-
-            await audioEngine.play();
-            setIsPreviewPlaying(true);
-            setPreviewLoading(false);
-
-            audioEngine.onProgress = (p) => {
-                const displayTime = useClips ? (20 + p) : p;
-                setPreviewProgress(displayTime);
-
-                const stopTime = useClips ? 80 : 80; // 60s limit from start at 20s
-                if (displayTime >= stopTime) {
-                    audioEngine.pause();
-                    audioEngine.seek(useClips ? 0 : 20);
-                    setPreviewProgress(20);
-                    setIsPreviewPlaying(false);
-                }
-            };
-        } catch (err) {
-            console.error("Preview error:", err);
-            setPreviewLoading(false);
-        }
-    };
-
-    const closePreview = () => {
-        if (previewEngineRef.current) {
-            previewEngineRef.current.stop();
-            previewEngineRef.current.clear();
-        }
-        setPreviewSong(null);
-    };
-
-    const handleVolumeChange = (id, vol) => {
-        setPreviewTracks(prev => prev.map(t => t.id === id ? { ...t, volume: vol } : t));
-        previewEngineRef.current?.setTrackVolume(id, vol);
-    };
-
-    const handleMuteToggle = (id) => {
-        setPreviewTracks(prev => prev.map(t => {
-            if (t.id === id) {
-                const next = !t.muted;
-                previewEngineRef.current?.setTrackMute(id, next);
-                return { ...t, muted: next };
-            }
-            return t;
-        }));
-    };
-
-    const handleSoloToggle = (id) => {
-        setPreviewTracks(prev => prev.map(t => {
-            if (t.id === id) {
-                const next = !t.solo;
-                previewEngineRef.current?.setTrackSolo(id, next);
-                return { ...t, solo: next };
-            }
-            return t;
-        }));
-    };
-
-    const handlePanChange = (id, pan) => {
-        setPreviewTracks(prev => prev.map(t => t.id === id ? { ...t, pan } : t));
-        const engine = previewEngineRef.current;
-        if (engine && engine.setTrackPan) engine.setTrackPan(id, pan);
-    };
-
-    const handleTrackSelectToggle = (id) => {
-        setPreviewTracks(prev => prev.map(t => t.id === id ? { ...t, selected: !t.selected } : t));
-    };
-
-    const togglePreviewPlayback = async () => {
-        if (!previewEngineRef.current) return;
-        await previewEngineRef.current.init();
-        if (isPreviewPlaying) {
-            previewEngineRef.current.pause();
-            setIsPreviewPlaying(false);
-        } else {
-            const useClips = previewSong?.tracks?.some(t => t.previewUrl && t.previewUrl !== t.url);
-            if (previewProgress >= 75) {
-                await previewEngineRef.current.seek(useClips ? 0 : 20);
-                setPreviewProgress(20);
-            }
-            await previewEngineRef.current.play();
-            setIsPreviewPlaying(true);
-        }
-    };
-
-
-
-    const handleEmailAuth = async (e) => {
-        e.preventDefault();
-        setErrorMsg('');
-        try {
-            if (isLogin) {
-                await signInWithEmailAndPassword(auth, email, password);
-            } else {
-                if (password !== confirmPassword) {
-                    setErrorMsg("Las contraseñas no coinciden.");
-                    return;
-                }
-                const userCred = await createUserWithEmailAndPassword(auth, email, password);
-                const fullName = `${firstName} ${lastName}`.trim();
-
-                // Upload avatar if provided
-                let photoURL = null;
-                if (avatarFile) {
-                    const avatarRef = ref(storage, `avatars/${userCred.user.uid}`);
-                    await uploadBytes(avatarRef, avatarFile);
-                    photoURL = await getDownloadURL(avatarRef);
-                }
-
-                await updateProfile(userCred.user, { displayName: fullName, ...(photoURL && { photoURL }) });
-
-                // Set initial user doc in Firestore
-                await setDoc(doc(db, 'users', userCred.user.uid), {
-                    firstName,
-                    lastName,
-                    email,
-                    ...(photoURL && { photoURL }),
-                    planId: 'free',
-                    createdAt: serverTimestamp()
-                }, { merge: true });
-            }
-            setShowLoginPanel(false);
-        } catch (error) {
-            console.error("Auth error:", error);
-            setErrorMsg(error.message);
-        }
-    };
-
-    const handleForgotPassword = async () => {
-        if (!email) {
-            setErrorMsg("Por favor, ingresa tu correo electrónico primero.");
-            return;
-        }
-        try {
-            await sendPasswordResetEmail(auth, email);
-            setErrorMsg('');
-            alert("Te hemos enviado un correo para restablecer tu contraseña. Revisa tu bandeja de entrada.");
-        } catch (error) {
-            console.error("Reset Password Error:", error);
-            setErrorMsg("Error al enviar el correo: " + error.message);
-        }
-    };
-
-    const handleGoogleAuth = async () => {
-        setErrorMsg('');
-        try {
-            const provider = new GoogleAuthProvider();
-            await signInWithPopup(auth, provider);
-            setShowLoginPanel(false);
-        } catch (error) {
-            console.error("Google Auth error:", error);
-            setErrorMsg(error.message);
-        }
-    };
-
-    return (
-        <div style={{ backgroundColor: '#020617', color: 'white', minHeight: '100vh', fontFamily: '"Outfit", sans-serif' }}>
-
-            {/* TOAST DE NOTIFICACIÓN PROFESIONAL */}
-            {toast && (
-                <div key="toast-notification" style={{
-                    position: 'fixed', bottom: '30px', left: '50%', transform: 'translateX(-50%)',
-                    background: '#0f172a', border: '1px solid #00d2d3', color: 'white',
-                    padding: '12px 24px', borderRadius: '50px', zIndex: 5000,
-                    boxShadow: '0 10px 30px rgba(0,210,211,0.2)', display: 'flex', alignItems: 'center', gap: '12px',
-                    animation: 'slideUp 0.3s ease-out', pointerEvents: 'none'
-                }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#00d2d3', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <CheckCircle2 size={14} color="black" />
-                    </div>
-                    <span style={{ fontWeight: '700', fontSize: '0.85rem' }}>{toast}</span>
+              <div className="jl-trust-strip jl-enter jl-enter--4">
+                <div>
+                  <div className="jl-trust-stat__value">20+ años</div>
+                  <div className="jl-trust-stat__label">
+                    De trayectoria musical
+                  </div>
                 </div>
-            )}
-
-            {/* MODAL DE REPRODUCTOR SIMPLE */}
-            {playingSimpleTrack && (
-                <div style={{
-                    position: 'fixed', inset: 0,
-                    background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)',
-                    zIndex: 5000, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    padding: '20px', animation: 'fadeIn 0.3s ease-out'
-                }} onClick={() => setPlayingSimpleTrack(null)}>
-                    <div 
-                        style={{
-                            background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '24px', padding: '30px', width: '100%', maxWidth: '400px',
-                            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px',
-                            position: 'relative'
-                        }}
-                        onClick={e => e.stopPropagation()}
-                    >
-                        <button 
-                            onClick={() => setPlayingSimpleTrack(null)} 
-                            style={{ position: 'absolute', top: '15px', right: '15px', background: 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                        >
-                            <X size={18}/>
-                        </button>
-
-                        <div style={{ position: 'relative', width: '200px', height: '200px', marginBottom: '10px' }}>
-                            <img 
-                                src={getProxyUrl(playingSimpleTrack.coverUrl) || 'https://juniorlugoproducciones.my.canva.site/_assets/media/86c9224aafa4cc886d9b45995298444f.jpg'} 
-                                style={{ width: '100%', height: '100%', borderRadius: '20px', objectFit: 'cover', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }} 
-                            />
-                            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15,23,42,0.8), transparent)', borderRadius: '20px' }}></div>
-                        </div>
-
-                        <div style={{ textAlign: 'center' }}>
-                            <h3 style={{ fontSize: '1.4rem', fontWeight: '900', margin: '0 0 5px' }}>{playingSimpleTrack.name}</h3>
-                            <p style={{ fontSize: '0.9rem', color: '#64748b', margin: 0, fontWeight: '600' }}>{playingSimpleTrack.artist}</p>
-                        </div>
-
-                        <audio 
-                            ref={simpleAudioRef} 
-                            src={getProxyUrl(playingSimpleTrack.mp3Url || playingSimpleTrack.demoUrl || playingSimpleTrack.audioUrl)} 
-                            controls 
-                            autoPlay 
-                            style={{ width: '100%', height: '40px', marginTop: '10px' }} 
-                            onTimeUpdate={(e) => {
-                                if (e.target.currentTime >= 60) {
-                                    e.target.pause();
-                                    e.target.currentTime = 0;
-                                }
-                            }}
-                            onEnded={(e) => {
-                                e.target.currentTime = 0;
-                            }}
-                        />
-
-                        <p style={{ color: '#00bcd4', fontSize: '0.75rem', fontWeight: '800', textAlign: 'center', margin: '5px 0 0 0' }}>
-                            Nota: La muestra de audio dura 60 segundos.
-                        </p>
-
-                        <button 
-                            onClick={() => { handleBuyClick(playingSimpleTrack); setPlayingSimpleTrack(null); }}
-                            style={{ 
-                                width: '100%', padding: '14px', borderRadius: '12px', background: '#00A3FF', 
-                                border: 'none', color: 'black', fontWeight: '900', fontSize: '0.9rem', 
-                                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                                marginTop: '10px'
-                            }}
-                        >
-                            <ShoppingCart size={18} /> COMPRAR ESTE BEAT
-                        </button>
-                    </div>
+                <div>
+                  <div className="jl-trust-stat__value">100% remoto</div>
+                  <div className="jl-trust-stat__label">
+                    Artistas en todo el mundo
+                  </div>
                 </div>
-            )}
-
-            <style key="local-styles">{`
-                @keyframes slideUp {
-                    from { transform: translate(-50%, 50px); opacity: 0; }
-                    to { transform: translate(-50%, 0); opacity: 1; }
-                }
-                @keyframes fadeIn {
-                    from { opacity: 0; }
-                    to { opacity: 1; }
-                }
-            `}</style>
-
-
-
-            <Navbar cartCount={cart.length} />
-              {/* HERO SECTION - PREMIUM CINEMATIC EXPERIENCE */}
-             <header style={{
-                 position: 'relative',
-                 minHeight: '85vh',
-                 display: 'flex',
-                 alignItems: 'center',
-                 padding: '0 60px',
-                 overflow: 'hidden',
-                 backgroundColor: '#020617'
-             }}>
-                 {/* IMAGEN HERO: De fondo en toda la pantalla con baja opacidad sin degradado a negro */}
-                 <div style={{ 
-                     position: 'absolute', 
-                     inset: 0,
-                     zIndex: 1,
-                     pointerEvents: 'none',
-                     opacity: 0.15
-                 }}>
-                     <img 
-                         src="/portada.jpg" 
-                         alt="Junior Lugo Studio" 
-                         style={{
-                             width: '100%',
-                             height: '100%',
-                             objectFit: 'cover',
-                             objectPosition: 'right center'
-                         }}
-                     />
-                 </div>
-
-                 {/* CONTENEDOR DE TEXTO: Alineado a la izquierda, minimalista y moderno */}
-                 <div style={{ 
-                     display: 'flex', 
-                     width: '100%', 
-                     maxWidth: '1400px', 
-                     margin: '0 auto', 
-                     alignItems: 'center', 
-                     justifyContent: 'flex-start',
-                     position: 'relative', 
-                     zIndex: 10,
-                     padding: '0 5%'
-                 }}>
-                     <div style={{ flex: 1, textAlign: 'left', maxWidth: '650px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                         <div style={{ marginBottom: '10px', animation: 'fadeInDown 1s ease-out' }}>
-                             <img 
-                                 src="/logo.png" 
-                                 alt="Logo" 
-                                 style={{ 
-                                     height: 'clamp(150px, 25vw, 300px)', 
-                                     objectFit: 'contain', 
-                                     animation: 'fadeInDown 1s ease-out'
-                                 }} 
-                             />
-                         </div>
-
-                         <p style={{
-                             fontSize: 'clamp(1.2rem, 2.5vw, 1.5rem)',
-                             color: 'rgba(255,255,255,0.9)',
-                             maxWidth: '550px',
-                             lineHeight: '1.5',
-                             marginBottom: '30px',
-                             fontWeight: '300',
-                             letterSpacing: '0.5px',
-                             animation: 'fadeIn 1.5s ease-out',
-                             paddingLeft: 0
-                         }}>
-                             Producción musical para artistas globales.<br/>
-                             <strong style={{ fontWeight: '800', letterSpacing: '1px' }}>Más allá del sonido, creamos tu legado.</strong>
-                         </p>
-                     </div>
-                 </div>
-             </header>
-
-             <style>{`
-                @keyframes fadeInDown {
-                    from { opacity: 0; transform: translateY(-30px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-                @keyframes fadeInUp {
-                    from { opacity: 0; transform: translateY(30px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-                @keyframes fadeIn {
-                    from { opacity: 0; }
-                    to { opacity: 1; }
-                }
-            `}</style>
-
-
-            {/* CREDITS SECTION: MUSO.AI */}
-            <section id="creditos" style={{ padding: '80px 40px', background: '#000000', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-                    <div style={{ marginBottom: '30px', display: 'inline-flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.05)', padding: '10px 20px', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', animation: 'pulse 2s infinite' }}></span>
-                        <span style={{ fontSize: '0.75rem', fontWeight: '800', letterSpacing: '2px', color: 'white', textTransform: 'uppercase' }}>Créditos Verificados</span>
-                    </div>
-                    <h2 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', fontWeight: '900', color: 'white', marginBottom: '20px', letterSpacing: '-1px' }}>TRAYECTORIA PROFESIONAL</h2>
-                    <p style={{ color: '#94a3b8', fontSize: '1.1rem', lineHeight: '1.7', marginBottom: '40px', maxWidth: '600px', margin: '0 auto 40px' }}>
-                        Consulta mi historial completo de créditos en producciones, ingeniería de sonido y colaboraciones con artistas internacionales a través de Muso.ai.
-                    </p>
-                    <button 
-                        onClick={() => window.open('https://credits.muso.ai/profile/816a8ebd-5537-4c14-bc2e-4283b52ffbcc', '_blank')}
-                        style={{ 
-                            padding: '18px 45px', 
-                            background: '#FFFFFF', 
-                            color: '#000000', 
-                            border: 'none', 
-                            borderRadius: '50px', 
-                            fontSize: '0.95rem', 
-                            fontWeight: '900', 
-                            letterSpacing: '1px', 
-                            cursor: 'pointer', 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '12px', 
-                            margin: '0 auto',
-                            transition: 'all 0.3s ease'
-                        }}
-                        onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.boxShadow = '0 10px 30px rgba(255,255,255,0.2)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-                    >
-                        VER CREDITOS EN MUSO.AI <ExternalLink size={18} />
-                    </button>
-                    <div style={{ marginTop: '50px', opacity: 0.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '0.9rem', fontWeight: '900', color: 'white', letterSpacing: '3px' }}>MUSO<span style={{ color: '#94a3b8' }}>.AI</span></span>
-                    </div>
+                <div>
+                  <div className="jl-trust-stat__value">Muso.ai</div>
+                  <div className="jl-trust-stat__label">
+                    Créditos verificados
+                  </div>
                 </div>
-            </section>
+              </div>
+            </div>
 
-            <Footer />
-
-            {/* MODAL DE OPCIONES DE COMPRA (Estilo Secuencias.com) */}
-            {showOptionsModal && selectedSongForOptions && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 4000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-                    <div style={{ background: '#020617', width: '100%', maxWidth: '550px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.7)', animation: 'slideUp 0.3s ease-out' }}>
-                        <div style={{ padding: '25px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.02)' }}>
-                            <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
-                                <img src={getProxyUrl(selectedSongForOptions.coverUrl) || '/studio_placeholder.png'} style={{ width: '55px', height: '55px', borderRadius: '10px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.2)' }} onError={e => e.target.src='/hero_banner_studio.png'} />
-                                <div>
-                                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '900', color: 'white' }}>{selectedSongForOptions.name}</h3>
-                                    <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>{selectedSongForOptions.artist}</p>
-                                </div>
-                            </div>
-                            <button onClick={() => setShowOptionsModal(false)} style={{ background: '#1e293b', border: 'none', width: '36px', height: '36px', borderRadius: '50%', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={20} /></button>
-                        </div>
-
-                        <div style={{ padding: '30px' }}>
-                            <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '20px', fontWeight: '800', letterSpacing: '2px', textTransform: 'uppercase' }}>Formatos Disponibles:</p>
-                            
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                                {((selectedSongForOptions.isSingle) ? [
-                                    { id: 'single_wav', name: 'Licencia Premium (WAV)', desc: 'Versión WAV de alta fidelidad para uso profesional.', price: selectedSongForOptions.priceWav || selectedSongForOptions.price || 0, format: 'WAV', icon: <Music size={20} /> },
-                                    { id: 'single_mp3', name: 'Licencia Básica (MP3)', desc: 'Versión MP3 lista para maquetar o uso personal.', price: selectedSongForOptions.priceMp3 || 0, format: 'MP3', icon: <Music size={20} /> }
-                                ] : [
-                                    { id: 'wav', name: 'Secuencia (Multitrack)', desc: 'Archivos de audio individuales para Lugo Stage o DAW.', price: parseFloat(selectedSongForOptions.price) || pricing.wavPrice || 580.0, format: 'MULTITRACK', icon: <Layers size={20} /> },
-                                    { id: 'stems', name: 'CustomMix (Stems)', desc: 'Grupos de instrumentos o mezcla personalizada.', price: parseFloat(selectedSongForOptions.priceCustomMix) || pricing.stemsPrice || 300.0, format: 'MP3 Stems', icon: <Music2 size={20} /> },
-                                    { id: 'mp3', name: 'Pista Instrumental (MP3)', desc: 'Pista de acompañamiento de alta fidelidad sin voz principal.', price: parseFloat(selectedSongForOptions.priceMp3) || parseFloat(selectedSongForOptions.priceWavTrack) || pricing.mp3Price || 180.0, format: 'MP3 High Quality', icon: <Music size={20} /> }
-                                ]).map((option) => (
-                                    <div 
-                                        key={option.id}
-                                        onClick={() => addToCart(selectedSongForOptions, option)}
-                                        style={{ 
-                                            background: 'rgba(255,255,255,0.03)', 
-                                            padding: '20px', 
-                                            borderRadius: '18px', 
-                                            border: '1px solid rgba(255,255,255,0.08)', 
-                                            display: 'flex', 
-                                            justifyContent: 'space-between', 
-                                            alignItems: 'center',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.3s'
-                                        }}
-                                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'scale(1.02)'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.transform = 'scale(1)'; }}
-                                    >
-                                        <div style={{ display: 'flex', gap: '18px', alignItems: 'center' }}>
-                                            <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'black', boxShadow: '0 4px 12px rgba(255,255,255,0.1)' }}>{option.icon}</div>
-                                            <div>
-                                                <div style={{ fontWeight: '900', fontSize: '1rem', color: 'white' }}>{option.name}</div>
-                                                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px', fontWeight: '500' }}>{option.desc}</div>
-                                            </div>
-                                        </div>
-                                        <div style={{ textAlign: 'right' }}>
-                                            <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'white' }}>${Number(option.price).toFixed(2)}</div>
-                                            <div style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: '800', letterSpacing: '1px' }}>MXN</div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div style={{ padding: '25px', background: 'rgba(255,255,255,0.02)', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                            <p style={{ margin: 0, fontSize: '0.75rem', color: '#475569', fontWeight: '600' }}>Acceso instantáneo después del pago mediante PayPal.</p>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <div className="jl-hero__media jl-hero__media--portrait jl-enter jl-enter--2">
+              <img
+                src="/images/hero-junior-1600.webp"
+                srcSet="/images/hero-junior-800.webp 800w, /images/hero-junior-1600.webp 1600w"
+                sizes="(max-width: 959px) 100vw, 46vw"
+                alt="Junior Lugo en su estudio de producción musical frente al teclado y consola"
+                width="1600"
+                height="1066"
+                fetchPriority="high"
+                decoding="async"
+              />
+              <div className="jl-hero__media-caption">
+                <span>Junior Lugo · Estudio CDMX</span>
+                <span>Producción · Arreglos · Secuencias</span>
+              </div>
+            </div>
+          </div>
         </div>
-    );
+      </section>
+
+      {/* TWO CORE SERVICES */}
+      <section
+        id="servicios"
+        className="jl-section jl-section--alt jl-anchor-target"
+        aria-labelledby="servicios-heading"
+      >
+        <div className="jl-container">
+          <SectionHeader
+            eyebrow="Qué puedo hacer por ti"
+            title="Dos formas directas de trabajar juntos"
+            lead="Elige el servicio que mejor encaja con lo que necesitas hoy. Cada página explica exactamente qué incluye, cómo trabajamos y cómo cotizar por WhatsApp."
+            headingId="servicios-heading"
+          />
+
+          <div className="jl-pillars-grid">
+            {/* Pillar 1: Production */}
+            <article className="jl-pillar-card">
+              <div className="jl-pillar-card__media">
+                <img
+                  src="/images/hero-studio-1200.webp"
+                  srcSet="/images/hero-studio-720.webp 720w, /images/hero-studio-1200.webp 1200w"
+                  sizes="(max-width: 819px) 100vw, 48vw"
+                  alt="Estudio de grabación y producción musical"
+                  width="1200"
+                  height="1200"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="jl-pillar-card__body">
+                <span className="jl-pillar-card__tag">
+                  01 · Para tu lanzamiento
+                </span>
+                <h3 className="jl-h3">Servicios de Producción Musical</h3>
+                <p className="jl-pillar-card__desc">
+                  Ideal si tienes una canción, maqueta o grabación y quieres
+                  llevarla a un sonido competitivo listo para Spotify y todas
+                  las plataformas.
+                </p>
+                <ul className="jl-checklist">
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>Producción integral: de la idea al máster final</span>
+                  </li>
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>Arreglos musicales y dirección artística a medida</span>
+                  </li>
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>Mezcla y masterización con claridad y pegada</span>
+                  </li>
+                </ul>
+                <div className="jl-pillar-card__foot">
+                  <Link
+                    to={withSearch(ROUTES.productionService)}
+                    className="jl-btn jl-btn--primary jl-btn--full"
+                  >
+                    <Music2 size={17} aria-hidden="true" />
+                    Ver servicios de producción
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            {/* Pillar 2: Custom Multitracks */}
+            <article className="jl-pillar-card">
+              <div className="jl-pillar-card__media">
+                <img
+                  src="/images/hero-multitracks-1200.webp"
+                  srcSet="/images/hero-multitracks-720.webp 720w, /images/hero-multitracks-1200.webp 1200w"
+                  sizes="(max-width: 819px) 100vw, 48vw"
+                  alt="Sesión multipista con pistas separadas en mezclador profesional"
+                  width="1200"
+                  height="1200"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div className="jl-pillar-card__body">
+                <span className="jl-pillar-card__tag">
+                  02 · Para tocar en vivo
+                </span>
+                <h3 className="jl-h3">Multitracks y Secuencias a Medida</h3>
+                <p className="jl-pillar-card__desc">
+                  Ideal para artistas, bandas e iglesias que necesitan una
+                  secuencia hecha exactamente a su tono, tempo y estructura.
+                </p>
+                <ul className="jl-checklist">
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>Stems en WAV separados y perfectamente etiquetados</span>
+                  </li>
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>Click, guía y cortes según tu arreglo o medley</span>
+                  </li>
+                  <li>
+                    <Check
+                      size={17}
+                      className="jl-checklist__icon"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Listos para Ableton, Prime, Playback o Lugo Stage
+                    </span>
+                  </li>
+                </ul>
+                <div className="jl-pillar-card__foot">
+                  <Link
+                    to={withSearch(ROUTES.multitracksService)}
+                    className="jl-btn jl-btn--accent jl-btn--full"
+                  >
+                    <Sliders size={17} aria-hidden="true" />
+                    Ver servicio de multitracks
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          {/* Secondary Store Banner — clearly separated from custom service */}
+          <div className="jl-store-banner">
+            <div className="jl-store-banner__copy">
+              <div className="jl-card__icon" aria-hidden="true">
+                <ShoppingBag size={20} />
+              </div>
+              <div>
+                <h3 className="jl-store-banner__title">
+                  ¿Buscas una secuencia ya lista para descargar hoy?
+                </h3>
+                <p className="jl-store-banner__desc">
+                  Si no necesitas un encargo personalizado, explora la tienda
+                  online con multitracks, stems y pistas listas para descarga
+                  inmediata.
+                </p>
+              </div>
+            </div>
+            <Link to={ROUTES.store} className="jl-btn jl-btn--secondary">
+              Explorar tienda
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="jl-section" aria-labelledby="proceso-heading">
+        <div className="jl-container">
+          <SectionHeader
+            eyebrow="Proceso simple"
+            title="Cómo empezamos tu proyecto"
+            lead="Sin pasos confusos ni vueltas innecesarias. Todo se coordina de forma directa con Junior."
+            headingId="proceso-heading"
+          />
+          <ProcessSteps steps={PROCESS_STEPS} />
+        </div>
+      </section>
+
+      {/* CREDITS & TRAJECTORY */}
+      <section
+        id="creditos"
+        className="jl-section jl-section--alt jl-anchor-target"
+        aria-labelledby="creditos-heading"
+      >
+        <div className="jl-container">
+          <div className="jl-credits-card">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <p className="jl-eyebrow jl-eyebrow--verified" style={{ margin: 0 }}>
+                <span className="jl-eyebrow__dot" aria-hidden="true" />
+                Trayectoria y créditos verificados
+              </p>
+              <h2 id="creditos-heading" className="jl-h2">
+                Experiencia real en estudio y en grandes escenarios.
+              </h2>
+              <p className="jl-lead">
+                Pianista, tecladista, arreglista y productor radicado en la
+                Ciudad de México. Ha colaborado como músico con proyectos de
+                alcance internacional como Adolescentes Orquesta y Carlos Baute,
+                dominando pop, balada, worship, salsa, cumbia, urbano y fusión
+                latina.
+              </p>
+            </div>
+
+            <div className="jl-credits-card__actions">
+              <a
+                href={BRAND.musoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jl-btn jl-btn--primary jl-btn--full"
+              >
+                Ver créditos en Muso.ai
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+              <Link
+                to={ROUTES.portfolio}
+                className="jl-btn jl-btn--secondary jl-btn--full"
+              >
+                Escuchar portafolio
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link
+                to={ROUTES.biography}
+                className="jl-btn jl-btn--ghost jl-btn--full"
+              >
+                Conocer más sobre Junior
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FINAL CTA */}
+      <section className="jl-section" aria-labelledby="cta-final-heading">
+        <div className="jl-container">
+          <div className="jl-cta-panel">
+            <p className="jl-eyebrow" style={{ margin: 0 }}>
+              <span className="jl-eyebrow__dot" aria-hidden="true" />
+              Contacto directo
+            </p>
+            <h2 id="cta-final-heading" className="jl-h2">
+              ¿Tienes una canción o fecha en puerta?
+            </h2>
+            <p className="jl-lead">
+              Escríbeme directo por WhatsApp y te ayudo a elegir la mejor opción
+              para tu proyecto o presentación.
+            </p>
+            <div className="jl-btn-group" style={{ justifyContent: 'center', marginTop: 8 }}>
+              <a
+                href={buildWhatsAppUrl('produccion', search)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jl-btn jl-btn--whatsapp jl-btn--lg"
+              >
+                <WhatsAppIcon size={18} />
+                Cotizar producción
+              </a>
+              <a
+                href={buildWhatsAppUrl('multitracks', search)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jl-btn jl-btn--secondary jl-btn--lg"
+              >
+                <WhatsAppIcon size={18} />
+                Cotizar multitrack
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
+  );
 }

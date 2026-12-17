@@ -28,13 +28,13 @@ export default function Portfolio() {
         <div style={{ backgroundColor: '#020617', minHeight: '110vh', color: 'white', fontFamily: '"Outfit", sans-serif' }}>
             <Navbar />
 
-            <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '150px 40px 80px' }}>
+            <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 80px' }}>
                 {loading ? (
                     <div style={{ textAlign: 'center', padding: '100px 0' }}>
-                        <div style={{ fontSize: '1.2rem', color: '#8B5CF6', fontWeight: '800', letterSpacing: '2px' }}>CARGANDO PRODUCCIONES...</div>
+                        <div style={{ fontSize: '1.2rem', color: '#00A3FF', fontWeight: '700', letterSpacing: '2px' }}>CARGANDO PRODUCCIONES...</div>
                     </div>
                 ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: '30px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '24px' }}>
                         {displayVideos.map((v, i) => (
                             <div key={i} style={{ 
                                 background: '#0a0f1e', 

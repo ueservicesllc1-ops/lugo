@@ -46,13 +46,13 @@ export default function Gallery() {
             <Navbar />
 
             {/* Grid Gallery */}
-            <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '150px 40px 80px' }}>
+            <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '120px clamp(16px, 4vw, 40px) 80px' }}>
                 {loading ? (
                     <div style={{ textAlign: 'center', padding: '100px 0' }}>
-                        <div className="loader" style={{ fontSize: '1.2rem', color: '#8B5CF6', fontWeight: '800' }}>SINCRONIZANDO GALERÍA...</div>
+                        <div className="loader" style={{ fontSize: '1.2rem', color: '#00A3FF', fontWeight: '700' }}>SINCRONIZANDO GALERÍA...</div>
                     </div>
                 ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
                         {displayPhotos.map((photo, i) => (
                             <div 
                                 key={i}

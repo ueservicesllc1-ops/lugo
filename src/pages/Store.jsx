@@ -342,6 +342,7 @@ export default function Store() {
 
             const newCart = [...prev, itemToAdd];
             localStorage.setItem('lugo_cart', JSON.stringify(newCart));
+            window.dispatchEvent(new Event('lugo:cart-updated'));
             return newCart;
         });
 

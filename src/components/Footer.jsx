@@ -1,215 +1,310 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Facebook, Instagram, Youtube, Twitter, Globe, Info, Mail, ShieldCheck, FileText, Zap, ExternalLink, Users, Music, X, Lock } from 'lucide-react';
-import { useTranslation } from '../context/LanguageContext';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Instagram, Music, X, Lock, ArrowUpRight } from 'lucide-react';
+import { BRAND, ROUTES, buildWhatsAppUrl } from '../config/brand';
+import WhatsAppIcon from './marketing/WhatsAppIcon';
+import '../styles/marketing.css';
 
 export default function Footer() {
-    const navigate = useNavigate();
-    const { t } = useTranslation();
-    const [showPinModal, setShowPinModal] = useState(false);
-    const [pin, setPin] = useState('');
-    const [pinError, setPinError] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState(false);
 
-    const handlePinSubmit = (e) => {
-        e.preventDefault();
-        if (pin === '2026') {
-            sessionStorage.setItem('admin_authenticated', 'true');
+  const whatsappHref = buildWhatsAppUrl('general', location.search);
+
+  const handlePinSubmit = (e) => {
+    e.preventDefault();
+    if (pin === '2026') {
+      sessionStorage.setItem('admin_authenticated', 'true');
+      setShowPinModal(false);
+      setPin('');
+      navigate('/admin');
+    } else {
+      setPinError(true);
+      setTimeout(() => setPinError(false), 1800);
+    }
+  };
+
+  return (
+    <>
+      <footer className="jl-footer">
+        <div className="jl-container">
+          <div className="jl-footer__grid">
+            <div>
+              <Link to={ROUTES.home} className="jl-brand">
+                <img
+                  src="/logo.png"
+                  alt=""
+                  width="26"
+                  height="26"
+                  className="jl-brand__mark"
+                  loading="lazy"
+                />
+                <span className="jl-brand__wordmark">
+                  JUNIOR<span>LUGO</span>
+                </span>
+              </Link>
+              <p className="jl-footer__desc">
+                Producción musical, arreglos, mezcla, masterización y
+                multitracks a medida para artistas, bandas e iglesias.
+              </p>
+              <div className="jl-footer__socials">
+                <a
+                  href={BRAND.socials.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="jl-footer__social-link"
+                  aria-label="Instagram de Junior Lugo"
+                >
+                  <Instagram size={18} aria-hidden="true" />
+                </a>
+                <a
+                  href={BRAND.socials.tiktok}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="jl-footer__social-link"
+                  aria-label="TikTok de Junior Lugo"
+                >
+                  <Music size={17} aria-hidden="true" />
+                </a>
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="jl-footer__social-link"
+                  aria-label="WhatsApp de Junior Lugo"
+                >
+                  <WhatsAppIcon size={17} />
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="jl-footer__heading">Servicios</h2>
+              <ul className="jl-footer__list">
+                <li>
+                  <Link
+                    to={ROUTES.productionService}
+                    className="jl-footer__link"
+                  >
+                    Producción Musical
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={ROUTES.multitracksService}
+                    className="jl-footer__link"
+                  >
+                    Multitracks a Medida
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={`${ROUTES.productionService}#arreglos`}
+                    className="jl-footer__link"
+                  >
+                    Arreglos Musicales
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to={`${ROUTES.productionService}#mezcla`}
+                    className="jl-footer__link"
+                  >
+                    Mezcla y Mastering
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="jl-footer__heading">Explorar</h2>
+              <ul className="jl-footer__list">
+                <li>
+                  <Link to={ROUTES.store} className="jl-footer__link">
+                    Tienda de Secuencias
+                  </Link>
+                </li>
+                <li>
+                  <Link to={ROUTES.portfolio} className="jl-footer__link">
+                    Portafolio
+                  </Link>
+                </li>
+                <li>
+                  <Link to={ROUTES.biography} className="jl-footer__link">
+                    Biografía
+                  </Link>
+                </li>
+                <li>
+                  <Link to={ROUTES.dashboard} className="jl-footer__link">
+                    Mis Compras
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h2 className="jl-footer__heading">Contacto</h2>
+              <ul className="jl-footer__list">
+                <li>
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="jl-footer__link"
+                  >
+                    WhatsApp Directo
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </li>
+                <li>
+                  <Link to={ROUTES.contact} className="jl-footer__link">
+                    Cotizar un proyecto
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href={BRAND.musoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="jl-footer__link"
+                  >
+                    Créditos en Muso.ai
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </li>
+                <li style={{ color: 'var(--jl-text-muted)' }}>
+                  {BRAND.location}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="jl-footer__bottom">
+            <p style={{ margin: 0 }}>
+              © {new Date().getFullYear()} {BRAND.fullName}. Todos los derechos
+              reservados. Potenciado por{' '}
+              <a
+                href="https://freedomlabs.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--jl-text)', fontWeight: 600 }}
+              >
+                Freedom Labs
+              </a>
+            </p>
+            <div className="jl-footer__bottom-meta">
+              <Link to={ROUTES.privacy} className="jl-footer__link">
+                Privacidad
+              </Link>
+              <Link to={ROUTES.terms} className="jl-footer__link">
+                Términos
+              </Link>
+              <button
+                type="button"
+                className="jl-footer__admin-btn"
+                onClick={() => setShowPinModal(true)}
+              >
+                Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Admin PIN Modal (preserved for existing Admin workflow) */}
+      {showPinModal && (
+        <div
+          className="jl-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="jl-pin-title"
+          onClick={() => {
             setShowPinModal(false);
             setPin('');
-            navigate('/admin');
-        } else {
-            setPinError(true);
-            setTimeout(() => setPinError(false), 2000);
-        }
-    };
+          }}
+        >
+          <div
+            className={`jl-modal-card ${pinError ? 'jl-modal-card--shake' : ''}`}
+            style={{ maxWidth: 380, textAlign: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="jl-modal-close"
+              onClick={() => {
+                setShowPinModal(false);
+                setPin('');
+              }}
+              aria-label="Cerrar acceso maestro"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
 
-    return (
-        <>
-            <footer style={{ backgroundColor: '#000000', padding: '80px 40px 40px', borderTop: '1px solid rgba(255,255,255,0.05)', color: '#94a3b8', fontFamily: '"Outfit", sans-serif' }}>
-                <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '48px', marginBottom: '60px' }}>
+            <div
+              className="jl-card__icon"
+              style={{ margin: '0 auto 18px', width: 52, height: 52, borderRadius: '50%' }}
+            >
+              <Lock size={22} aria-hidden="true" />
+            </div>
 
-                        {/* Brand Column */}
-                        <div style={{ gridColumn: 'span 2' }}>
-                            <div onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', marginBottom: '20px' }}>
-                                <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: '900', color: 'white', letterSpacing: '-1.2px', textTransform: 'uppercase' }}>
-                                    JUNIOR<span style={{ color: '#00A3FF' }}>LUGO</span>
-                                </h1>
-                            </div>
-                            <p style={{ fontSize: '0.9rem', lineHeight: '1.6', maxWidth: '300px', marginBottom: '24px' }}>
-                                {t('heroSubtitle') || 'Producción musical de élite, mezcla y masterización. Más allá del sonido, creamos tu legado.'}
-                            </p>
-                            <div style={{ display: 'flex', gap: '16px' }}>
-                                {[
-                                    { icon: <Instagram size={20} />, url: 'https://www.instagram.com/juniorlug' },
-                                    { icon: <Music size={18} />, url: 'https://www.tiktok.com/@juniorlugoproducciones' },
-                                ].map(({ icon, url }, i) => (
-                                    <a key={i} href={url} target="_blank" rel="noopener noreferrer" style={{ color: '#64748b', transition: 'color 0.2s' }} onMouseEnter={e => e.currentTarget.style.color = '#FFFFFF'} onMouseLeave={e => e.currentTarget.style.color = '#64748b'}>
-                                        {icon}
-                                    </a>
-                                ))}
-                            </div>
-                        </div>
+            <h2 id="jl-pin-title" className="jl-h3" style={{ marginBottom: 6 }}>
+              Acceso maestro
+            </h2>
+            <p
+              style={{
+                color: 'var(--jl-text-secondary)',
+                fontSize: '0.88rem',
+                margin: '0 0 24px',
+              }}
+            >
+              Ingresa el PIN para acceder al panel de administración.
+            </p>
 
-                        {/* Producction Services */}
-                        <div>
-                            <h4 style={{ color: 'white', fontWeight: '800', fontSize: '1rem', marginBottom: '24px', letterSpacing: '0.5px' }}>SERVICIOS</h4>
-                            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.9rem' }}>
-                                <li onClick={() => navigate('/produccion-integral')} style={{ cursor: 'pointer', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>Producción Integral</li>
-                                <li onClick={() => navigate('/mezcla-y-mastering')} style={{ cursor: 'pointer', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>Mezcla y Mastering</li>
-                                <li onClick={() => navigate('/arreglos-musicales')} style={{ cursor: 'pointer', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>Arreglos Musicales</li>
-                            </ul>
-                        </div>
-
-                        {/* Store / Marketplace */}
-                        <div>
-                            <h4 style={{ color: 'white', fontWeight: '800', fontSize: '1rem', marginBottom: '24px', letterSpacing: '0.5px' }}>TIENDA</h4>
-                            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.9rem' }}>
-                                <li onClick={() => navigate('/store')} style={{ cursor: 'pointer', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>Secuencias Multitrack</li>
-                                <li onClick={() => navigate('/dashboard')} style={{ cursor: 'pointer', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>Mis Compras</li>
-                            </ul>
-                        </div>
-
-                        {/* Support */}
-                        <div>
-                            <h4 style={{ color: 'white', fontWeight: '800', fontSize: '1rem', marginBottom: '24px', letterSpacing: '0.5px' }}>CONTACTO</h4>
-                            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.9rem' }}>
-                                <li onClick={() => window.open('https://wa.me/5215519805954', '_blank')} style={{ cursor: 'pointer', transition: 'color 0.2s', display: 'flex', alignItems: 'center', gap: '8px' }} onMouseEnter={e => e.target.style.color = 'white'} onMouseLeave={e => e.target.style.color = '#94a3b8'}>
-                                    <Zap size={14} /> WhatsApp Directo
-                                </li>
-                                <li style={{ color: '#94a3b8' }}>México / International</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Bottom Bar */}
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-                        <div style={{ fontSize: '0.85rem' }}>
-                            © {new Date().getFullYear()} Junior Lugo Producciones. Todos los derechos reservados. | Potenciado por <a href="https://freedomlabs.dev" target="_blank" rel="noopener noreferrer" style={{ color: '#FFFFFF', fontWeight: '800', textDecoration: 'none', marginLeft: '5px' }}>Freedom Labs</a>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', backgroundColor: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                            <Music size={14} color="#FFFFFF" />
-                            <span style={{ color: '#FFFFFF', fontWeight: '700' }}>Junior Lugo v3.0</span>
-                            <span 
-                                onClick={() => setShowPinModal(true)}
-                                style={{ marginLeft: '15px', color: '#FFFFFF', opacity: 0.8, cursor: 'pointer', fontSize: '0.75rem', fontWeight: '800', borderLeft: '1px solid rgba(255,255,255,0.2)', paddingLeft: '15px' }}
-                            >
-                                ADMIN
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </footer>
-
-            {/* Premium PIN Modal */}
-            {showPinModal && (
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(0,0,0,0.95)',
-                    backdropFilter: 'blur(10px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    animation: 'pinFadeIn 0.3s ease-out'
-                }}>
-                    <div style={{
-                        background: '#0a0a0a',
-                        padding: '40px',
-                        borderRadius: '24px',
-                        width: '100%',
-                        maxWidth: '400px',
-                        border: `1px solid ${pinError ? '#ef4444' : 'rgba(255,255,255,0.1)'}`,
-                        textAlign: 'center',
-                        position: 'relative',
-                        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
-                        animation: pinError ? 'pinShake 0.5s' : 'pinScaleIn 0.3s ease-out'
-                    }}>
-                        <button 
-                            onClick={() => { setShowPinModal(false); setPin(''); }}
-                            style={{ position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
-                        >
-                            <X size={24} />
-                        </button>
-
-                        <div style={{
-                            width: '60px',
-                            height: '60px',
-                            background: 'rgba(0,163,255,0.1)',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            margin: '0 auto 24px',
-                            color: '#00A3FF'
-                        }}>
-                            <Lock size={28} />
-                        </div>
-
-                        <h2 style={{ color: 'white', fontSize: '1.5rem', fontWeight: '900', marginBottom: '8px', letterSpacing: '1px' }}>ACCESO MAESTRO</h2>
-                        <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '32px' }}>Ingrese el PIN de seguridad para continuar.</p>
-
-                        <form onSubmit={handlePinSubmit}>
-                            <input 
-                                autoFocus
-                                type="password"
-                                placeholder="----"
-                                value={pin}
-                                onChange={(e) => setPin(e.target.value)}
-                                style={{
-                                    width: '100%',
-                                    background: '#1a1a1a',
-                                    border: `2px solid ${pinError ? '#ef4444' : 'rgba(255,255,255,0.1)'}`,
-                                    borderRadius: '12px',
-                                    padding: '16px',
-                                    fontSize: '1.5rem',
-                                    color: 'white',
-                                    textAlign: 'center',
-                                    letterSpacing: '10px',
-                                    fontWeight: '900',
-                                    marginBottom: '24px',
-                                    transition: 'all 0.2s ease',
-                                    outline: 'none'
-                                }}
-                            />
-                            {pinError && (
-                                <p style={{ color: '#ef4444', fontSize: '0.8rem', fontWeight: '700', marginBottom: '20px' }}>PIN INCORRECTO</p>
-                            )}
-                            <button 
-                                type="submit"
-                                style={{
-                                    width: '100%',
-                                    background: '#00A3FF',
-                                    color: 'white',
-                                    border: 'none',
-                                    padding: '16px',
-                                    borderRadius: '12px',
-                                    fontSize: '1rem',
-                                    fontWeight: '900',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '1px'
-                                }}
-                                onMouseEnter={e => e.target.style.background = '#0084CC'}
-                                onMouseLeave={e => e.target.style.background = '#00A3FF'}
-                            >
-                                VERIFICAR CREDENCIALES
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
-            <style>{`
-                @keyframes pinFadeIn { from { opacity: 0; } to { opacity: 1; } }
-                @keyframes pinScaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-                @keyframes pinShake {
-                    0%, 100% { transform: translateX(0); }
-                    25% { transform: translateX(-8px); }
-                    75% { transform: translateX(8px); }
-                }
-            `}</style>
-        </>
-    );
+            <form onSubmit={handlePinSubmit}>
+              <input
+                autoFocus
+                type="password"
+                inputMode="numeric"
+                placeholder="••••"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                aria-label="PIN de seguridad"
+                className="jl-input"
+                style={{
+                  textAlign: 'center',
+                  letterSpacing: '0.45em',
+                  fontSize: '1.35rem',
+                  fontWeight: 700,
+                  marginBottom: pinError ? 10 : 18,
+                  borderColor: pinError ? '#ef4444' : undefined,
+                }}
+              />
+              {pinError && (
+                <p
+                  role="alert"
+                  style={{
+                    color: '#f87171',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    margin: '0 0 14px',
+                  }}
+                >
+                  PIN incorrecto
+                </p>
+              )}
+              <button
+                type="submit"
+                className="jl-btn jl-btn--accent jl-btn--full"
+              >
+                Continuar
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }

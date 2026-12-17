@@ -372,13 +372,105 @@ app.get('/api/list-files', async (req, res) => {
 });
 
 // SPA & Static
-if (fs.existsSync(distPath)) app.use(express.static(distPath));
+const CANONICAL_SITE_URL = 'https://juniorlugoproducciones.com';
+const ROUTE_META = {
+    '/': {
+        title: 'Junior Lugo — Producción Musical y Multitracks a Medida',
+        description: 'Productor musical y arreglista con más de 20 años de trayectoria. Producción integral, mezcla, mastering y multitracks a medida.',
+        image: `${CANONICAL_SITE_URL}/images/og-cover.jpg`,
+        url: `${CANONICAL_SITE_URL}/`
+    },
+    '/servicios/multitracks': {
+        title: 'Multitracks a Medida — Junior Lugo Producciones',
+        description: 'Creamos secuencias y multitracks personalizados a tu tono y estructura. Stems WAV, click y guía listos para tocar en vivo.',
+        image: `${CANONICAL_SITE_URL}/images/og-multitracks.jpg`,
+        url: `${CANONICAL_SITE_URL}/servicios/multitracks`
+    },
+    '/secuencias': {
+        title: 'Multitracks a Medida — Junior Lugo Producciones',
+        description: 'Creamos secuencias y multitracks personalizados a tu tono y estructura. Stems WAV, click y guía listos para tocar en vivo.',
+        image: `${CANONICAL_SITE_URL}/images/og-multitracks.jpg`,
+        url: `${CANONICAL_SITE_URL}/servicios/multitracks`
+    },
+    '/servicios/produccion': {
+        title: 'Servicios de Producción Musical — Junior Lugo',
+        description: 'Producción integral, arreglos musicales, mezcla y masterización para artistas, bandas y proyectos internacionales.',
+        image: `${CANONICAL_SITE_URL}/images/og-produccion.jpg`,
+        url: `${CANONICAL_SITE_URL}/servicios/produccion`
+    },
+    '/produccion': {
+        title: 'Servicios de Producción Musical — Junior Lugo',
+        description: 'Producción integral, arreglos musicales, mezcla y masterización para artistas, bandas y proyectos internacionales.',
+        image: `${CANONICAL_SITE_URL}/images/og-produccion.jpg`,
+        url: `${CANONICAL_SITE_URL}/servicios/produccion`
+    },
+    '/store': {
+        title: 'Tienda de Secuencias y Multitracks — Junior Lugo',
+        description: 'Explora el catálogo de secuencias, stems y pistas listas para descargar de inmediato.',
+        image: `${CANONICAL_SITE_URL}/images/og-multitracks.jpg`,
+        url: `${CANONICAL_SITE_URL}/store`
+    }
+};
+
+const escapeHtmlAttr = (str) => String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+const STATIC_EXT_RE = /\.(?:js|mjs|cjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|webmanifest|mp3|wav|ogg|mp4|webm|pdf|txt|xml)$/i;
+
+if (fs.existsSync(distPath)) {
+    const assetsPath = path.join(distPath, 'assets');
+    if (fs.existsSync(assetsPath)) {
+        app.use('/assets', express.static(assetsPath, {
+            maxAge: '1y',
+            immutable: true
+        }));
+    }
+    app.use(express.static(distPath, {
+        index: false,
+        maxAge: '1d'
+    }));
+}
 
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
+    if (STATIC_EXT_RE.test(req.path)) return res.status(404).type('text/plain').send('Not found');
+
     const indexPath = path.join(distPath, 'index.html');
-    if (fs.existsSync(indexPath)) res.sendFile(indexPath);
-    else res.status(404).send("Frontend not found");
+    if (!fs.existsSync(indexPath)) return res.status(404).send('Frontend not found');
+
+    const normalizedPath = req.path.length > 1 ? req.path.replace(/\/+$/, '') : '/';
+    const meta = ROUTE_META[normalizedPath];
+
+    res.setHeader('Cache-Control', 'no-cache');
+    if (!meta) return res.sendFile(indexPath);
+
+    try {
+        let html = fs.readFileSync(indexPath, 'utf8');
+        const safeTitle = escapeHtmlAttr(meta.title);
+        const safeDesc = escapeHtmlAttr(meta.description);
+        const safeUrl = escapeHtmlAttr(meta.url);
+        const safeImage = escapeHtmlAttr(meta.image);
+
+        html = html
+            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+            .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+            .replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/i, `$1${safeUrl}$2`)
+            .replace(/(<meta\s+property="og:url"\s+content=")[^"]*(")/i, `$1${safeUrl}$2`)
+            .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/i, `$1${safeTitle}$2`)
+            .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+            .replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/i, `$1${safeImage}$2`)
+            .replace(/(<meta\s+name="twitter:url"\s+content=")[^"]*(")/i, `$1${safeUrl}$2`)
+            .replace(/(<meta\s+name="twitter:title"\s+content=")[^"]*(")/i, `$1${safeTitle}$2`)
+            .replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+            .replace(/(<meta\s+name="twitter:image"\s+content=")[^"]*(")/i, `$1${safeImage}$2`);
+
+        return res.type('html').send(html);
+    } catch {
+        return res.sendFile(indexPath);
+    }
 });
 
 app.listen(PORT, '0.0.0.0', () => {

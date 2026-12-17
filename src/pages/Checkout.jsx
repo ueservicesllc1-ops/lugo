@@ -166,6 +166,7 @@ export default function Checkout() {
         const newCart = cart.filter(item => item.cartId !== cartId);
         setCart(newCart);
         localStorage.setItem('lugo_cart', JSON.stringify(newCart));
+        window.dispatchEvent(new Event('lugo:cart-updated'));
         if (newCart.length === 0) navigate('/store');
     };
 
@@ -223,6 +224,7 @@ export default function Checkout() {
 
             setCart([]);
             localStorage.removeItem('lugo_cart');
+            window.dispatchEvent(new Event('lugo:cart-updated'));
             setIsSuccess(true);
         } catch (err) {
             console.error('Error updating purchase:', err);
